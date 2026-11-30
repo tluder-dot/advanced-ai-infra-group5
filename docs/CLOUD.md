@@ -43,7 +43,7 @@ Google lists USD, and we count 1 USD as 1 EUR (a cautious upper bound). Volumes 
 | churn | our container, managed platform | Cloud Run, request-based billing, max 2 | scale to zero (a cold start: 0.4 to 1.2 s, S6 slide 43) | private: invoker = the apology core's service account only | about 250 lookups a month: inside the free tier, **$0** |
 | route (Popote's), what we add | Popote's | Cloud Run | as Popote runs it | private | the watcher's ETA calls: about 3 live orders on average x one call per 30 s x 13 h x 30 days = 140,000 requests: inside the free tier, **$0** |
 | notify (Popote's), what we add | Popote's | Cloud Run + Apple/Google push | as Popote runs it | private | about 240 messages a month: **$0** |
-| database: the history, the apology's tables AND its job queue | managed | Cloud SQL for PostgreSQL, Enterprise, db-g1-small (shared core, 1.7 GiB; ours used 250 MiB), 10 GiB SSD, private IP | always on (a database cannot scale to zero) | private (no public IP) | db-g1-small: **[europe-west1 price per hour, to read] x 730 h**, + 10 GiB SSD and about 2 GiB of backups: **[to read]** |
+| database: the history, the apology's tables AND its job queue | managed | Cloud SQL for PostgreSQL, Enterprise, db-g1-small (shared core, 1.7 GiB; ours used 250 MiB), 10 GiB SSD, private IP | always on (a database cannot scale to zero) | private (no public IP) | db-g1-small: $0.035 x 730 h = **$25.55** (europe-west1, read 30 Nov); + 10 GiB SSD and about 2 GiB of backups: **[to read]** (about $1.90 at the default region's rates) |
 | nightly and monthly jobs (PSI on yesterday's scores, the "did it pay?" report) + the two opening-hours switches | managed | Cloud Run jobs + Cloud Scheduler (4 jobs) | run, then stop | private | seconds of compute: $0; Scheduler: 3 jobs free + 1 x $0.10 = **$0.10** |
 | secrets (database password, push key) | managed | Secret Manager | - | private | 2 active versions of the 6 free, accesses under the 10,000 free: **$0** |
 | logs | managed | Cloud Logging | - | private | a few MiB a month, under the 50 GiB free per project: **$0** |
@@ -98,18 +98,19 @@ customers (99%, S4: about 7 hours a month) and change at x10 (a dedicated core, 
 
 | Line | Per month |
 | --- | --- |
-| Cloud SQL, db-g1-small + 10 GiB SSD + backups | **[to read in europe-west1]** (for reference only, the Iowa price on the same page would give $25.55 + $1.70 + $0.16 = $27.41) |
+| Cloud SQL, db-g1-small | $25.55 |
+| Cloud SQL storage (10 GiB SSD) and backups (about 2 GiB) | **[to read in europe-west1]** (about $1.90 at the page's default-region rates) |
 | apology core, Cloud Run, opening hours | $26.68 |
 | alerts | $2.45 |
 | Cloud Scheduler (4 jobs) | $0.10 |
 | Artifact Registry | $0.02 |
 | dashboard, churn, route and notify calls, logs, secrets | $0 (free tiers) |
-| **cloud total** | **$29.25 + Cloud SQL** |
+| **cloud total** | **$54.80 + Cloud SQL storage (about $57)** |
 | vouchers | 67 EUR expected, 150 EUR at most (hard cap) |
-| **everything** | **about 96 EUR + Cloud SQL expected; 179 EUR + Cloud SQL at the voucher cap** |
+| **everything** | **about 124 EUR a month expected; about 207 EUR at the voucher cap** |
 
-- **Does it fit in 300 EUR?** Yes, with room, even at the voucher cap, unless Cloud SQL's Belgium price is above
-  about 120 EUR for a shared-core instance (it would have to be four times the Iowa price shown on the same page).
+- **Does it fit in 300 EUR?** Yes: about 124 EUR expected, about 207 EUR even when the vouchers hit their cap; the
+  ~90 EUR left is the margin for a bad month (a second churn copy, more logs).
 - **The biggest line:** the vouchers (the business), then the database and the apology core (the cloud). What would
   halve the cloud: route publishing "turned late" itself (S6 events, the x10 plan): the core then scales to zero
   and costs cents; or db-f1-micro (0.6 GiB, shared core) for the database.
@@ -123,8 +124,8 @@ customers (99%, S4: about 7 hours a month) and change at x10 (a dedicated core, 
 | Decision | Technical price | Financial price | Business price |
 | --- | --- | --- | --- |
 | Cloud Run for our containers, not GKE or a VM | less control over the machine; a cold start on boxes that sleep | $26.68 for the core, the rest in the free tier (GKE's control plane alone is about $73 a month, S4 slide 48) | none: the product behaves as on the laptop |
-| The queue in Postgres, not Memorystore or Pub/Sub | a code change (the queue functions on a table, FOR UPDATE SKIP LOCKED); one store to watch instead of two | 0 more (Postgres is paid, S7 slide 27); Memorystore would bill every hour ([price to read]) | none at 8 late orders a day; at x10 the queue becomes Pub/Sub (route emits) |
-| Cloud SQL, not Postgres on our own VM | its version and maintenance windows are Google's; no SLA on shared core | [to read]: the largest fixed cloud line | backups and restores are tested by Google, not by a team of three |
+| The queue in Postgres, not Memorystore or Pub/Sub | a code change (the queue functions on a table, FOR UPDATE SKIP LOCKED); one store to watch instead of two | 0 more (Postgres is paid, S7 slide 27); Memorystore would bill every hour, all month (its smallest Valkey node: [europe-west1 price to read]) | none at 8 late orders a day; at x10 the queue becomes Pub/Sub (route emits) |
+| Cloud SQL, not Postgres on our own VM | its version and maintenance windows are Google's; no SLA on shared core | $25.55 a month (db-g1-small): the largest fixed cloud line | backups and restores are tested by Google, not by a team of three |
 | The core on during opening hours only | two scheduled switches to keep right (an alert if the watcher's heartbeat is missing at 11:05) | $26.68 instead of $49.25 always on | none: no orders at night |
 | churn may sleep | the first lookup after a sleep may be "risk unknown" | $0 instead of $9.72 | rarely a voucher not given automatically (customer care can) |
 | europe-west1, not a US region | none | Tier 1, the same as us-central1 for Cloud Run | personal data stays in the EU (GDPR) |
