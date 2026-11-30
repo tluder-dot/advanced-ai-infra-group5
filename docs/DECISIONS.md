@@ -154,5 +154,65 @@ way to route emitting "turned late" itself (OPERATIONS.md, At x10).
 ---
 
 <!-- Benjamin Rasson's decisions: D7, D8, D9 -->
-*D7, D8, D9 (the operations): in review by Benjamin Rasson, pull request `benjamin-operations`.*
+### D7 · A new churn model passes a bar set in advance, in the shadow, before it can move a voucher (Benjamin Rasson)
+
+Date and session: 20 Nov (S6), drilled 30 Nov.
+
+**The decision.** Before a new churn model answers, it scores every customer in the shadow; it may go to a canary
+only if the voucher-eligible customers move by 20% or less AND the PSI on the scores stays under 0.25, the bar
+written before the test. The model version is stored on every gesture, and the daily voucher cap stays on.
+
+**The options we dropped.** Trust the gate on AUC alone (churn-xgb 1.1 looks fine on AUC and moves the bill by
++22%). Ship and watch the bill (a month of vouchers to the wrong people first, S6 slide 24). Freeze the model
+forever (it ages: S6 slide 20).
+
+**Our number.** churn-xgb 1.1: PSI 0.524, eligible 338 -> 414 (+22%): FAIL, it does not go live without a person
+signing (drills.md #7); the check takes 11 s.
+
+**What breaks first.** A model that passes the bar but shifts the vouchers inside one group (new customers): the
+dashboard's "vouchers by churn model" table, per segment.
+
+**With ten times more customers.** The same check per store and per segment, nightly, on yesterday's real lookups.
+
+---
+
+### D8 · A message that would arrive after the courier is dropped, never sent late (Benjamin Rasson)
+
+Date and session: 18 Nov (S4), drilled 30 Nov.
+
+**The decision.** Each message carries a time to live (her ETA at the moment we called it late); the relay also
+asks the city whether she is already delivered; past either, the message is dropped and counted.
+
+**The options we dropped.** Send it anyway (an apology after the doorbell rings: worse than nothing). Hold all
+messages while notify is down and send none after (we lose the useful ones that are still in time).
+
+**Our number.** notify down 41 s at the peak: 9 messages sent after it came back, 0 dropped, **0 sent after a
+delivery** (drills.md #1).
+
+**What breaks first.** An outage longer than her remaining ride: those messages are dropped (counted on the
+dashboard): the customer gets nothing, exactly like the held-out group.
+
+**With ten times more customers.** The same rule; a longer outage at x10 means more drops, the alert fires on the
+outbox's oldest message (OPERATIONS.md).
+
+---
+
+### D9 · When churn does not answer, the message still goes, without a voucher ("risk unknown") (Benjamin Rasson)
+
+Date and session: 18 Nov (S4 degraded modes), drilled 30 Nov.
+
+**The decision.** The worker asks churn with a 1 s timeout; no answer means "risk unknown": the honest message goes
+as usual, the voucher is refused and the reason is logged.
+
+**The options we dropped.** Wait for churn (late orders pile up while churn is down; the message is late). A
+voucher for everyone while churn is down (the curveball of S5: money nobody decided). The last known score
+(another copy to keep fresh, for a few minutes a year).
+
+**Our number.** churn down 42 s: 5 messages sent with "risk unknown", 4 vouchers refused for that reason (drills.md
+#2); churn normally answers in 1.3 to 3.8 ms (Module 1), far under the 1 s timeout.
+
+**What breaks first.** A customer who should have had a voucher during the outage gets none: rare (minutes a
+year) and logged; she still got the message.
+
+**With ten times more customers.** Two copies of churn behind the load balancer (S3) before any fallback.
 <!-- end of Benjamin Rasson's decisions -->
