@@ -1,54 +1,11 @@
-# packaged_app: your product, one command
+# Popote · the late-delivery apology
 
-This folder is your product. It holds **one `docker-compose.yml`** that reuses the lab services you picked, the
-service folders it builds, and **this README**, rewritten for your product (the part below the line). The owner of
-`packaged_app/` keeps it working and leads the demo at the oral.
+Group: Group 5   Owner of `packaged_app/`: Till Lüder   Modules: churn (S1), route and notify (S3), the queue,
+the outbox and the workers (S4), with the model check of S6
 
-## How to build it (read, then delete this part)
-
-1. **Start from a lab.** Copy `lab7/` (every module in one compose file, the Control Room included) or the lab of
-   your main module into `packaged_app/`. Copy `world/` next to it, at the root of your repository, and
-   `platform/hub/` if you keep the Control Room: the compose file reads them as `../world` and `../platform/hub`,
-   so with this layout no path changes.
-2. **Keep only what your product needs.** In `docker-compose.yml`, delete the service blocks you don't use (and
-   their folders). Always delete `notebook` (the lab notebook is not part of a product) and `churn-cloud` (Thomas's
-   demo). Delete any `depends_on:` line that names a service you removed, and in `hub` the `..._URL` lines of the
-   modules you dropped (their panel then says "not built yet"). Delete the lab files you don't need either:
-   `play.ipynb`, `nb_helpers.py`, `ANSWERS.md`, `PREP.md`, `MERGE.md`.
-3. **One command, no flags.** If your product uses the chatbot, remove `profiles: [chat]` from `llm` and `talk` so
-   they start with everything else, and say in the README that `sh get_model.sh` comes first (it downloads the
-   1.1 GB model once). The command is then `docker compose up -d --build --wait`, or a `start.sh` that does it.
-4. **Check the paths and the ports.** `docker compose config` (in `packaged_app/`) prints the whole file with every
-   path resolved: it fails if a folder is missing. The ports the labs publish, all on `127.0.0.1` only:
-
-   | Box | Port | Box | Port |
-   | --- | --- | --- | --- |
-   | hub (Control Room) | 8000 | find | 8006 |
-   | churn | 8001 | legacy | 8010 |
-   | route | 8002 | minio (S3 API, console) | 8020, 8021 |
-   | notify | 8003 | postgres | 8040 |
-   | orders | 8004 | llm | 8050 |
-   | talk | 8005 | | |
-
-   Keep a port only if the browser needs it: everything else stays private on the compose network,
-   where the boxes call each other by name (`http://route:8002`). That is the public and private of your
-   `ARCHITECTURE.md`.
-5. **Test it the way it will be tested.** Clone your repository into a new folder, `cd packaged_app`, run your one command,
-   open what your README says, try your three things, then `docker compose down -v`. Fix what failed, or write it
-   down below.
-
-**How it's tested.** You send the repository the day of the oral; it's run on another laptop (Docker Desktop, nothing else running): a fresh clone
-of your repository, `cd packaged_app`, the one command of your README, the address it gives, the three things to
-try, in that order. Nothing else is read to start it. A README that says honestly what doesn't work costs less
-than a product that fails without warning.
-
----
-
-# (Your product's name)
-
-Group: Group 5   Owner of `packaged_app/`: Till Lüder   Modules: ........ (2 or 3)
-
-(One sentence: who uses it, and for what.)
+When a Popote order is going to be late, the customer gets an honest message before she asks; once it has
+really arrived 15 minutes late or more, the customers worth keeping also get a 5 € voucher; one late order in
+five is held out, so we can prove the gesture works.
 
 ## Start it (one command)
 
@@ -57,25 +14,64 @@ cd packaged_app
 docker compose up -d --build --wait
 ```
 
-(If you use the chatbot: `sh get_model.sh` first, once.) It takes about ........ minutes the first time
-(measured on ........).
+Nothing to download by hand, no model file. It takes about 2 minutes the first time on a laptop that already
+has the base images (measured on a MacBook, 8 GB, Docker Desktop, 30 Nov 2026: 113 s with nothing built yet),
+plus the first download of about 700 MB of images on a laptop that has none (Python, Postgres, Redis).
+12 boxes, about 680 MB of memory once running.
 
 ## Open
 
-- http://localhost:8000 (........)
+- http://localhost:8007: **the apology dashboard** (the late calls, the messages, the vouchers and their cap,
+  the minutes from "late" to her phone, the safety nets, the drill buttons)
+- http://localhost:8000: the Popote Control Room (the city: map, orders, couriers; the Phone panel; the
+  System panel, where `apology` has its row)
+
+The city starts at 17:45 (Popote time runs 15 times faster: one real minute is 15 Popote minutes). It is
+calm until about 19:00, five real minutes after the start: the first late orders come with the dinner rush.
 
 ## Three things to try
 
-1. ........ (e.g. "ask the chat where order L-0117 is")
-2. ........ (e.g. "stop route: `docker compose stop route`, and watch the queue in the Orders panel")
-3. ........
+1. **Watch an apology happen.** On the dashboard, wait for the dinner rush (about 5 real minutes): orders are
+   called late while still on their way ("Latest decisions"): about 4 in 5 get an honest message (sent in
+   under a second), 1 in 5 is held out (the comparison group). When a called order reaches the door 15+ minutes
+   late, a voucher follows, or not, and the table says why (low risk, low spend, the daily cap...).
+2. **Stop notify at the peak, and watch nothing get lost.**
+   ```bash
+   python3 drills.py notify-down 40      # or by hand: docker compose stop notify ... docker compose start notify
+   ```
+   The messages wait in the outbox ("waiting" grows), the relay retries; when notify is back they go out
+   in seconds, and a message that would arrive after the courier is dropped, never sent late.
+3. **Break it on purpose, from the dashboard's Drills buttons:** kill a worker after its commit, kill the
+   relay after a send, send a "late" event twice: each time she gets ONE message ("Safety nets" counts what
+   was blocked). "Broken ETA ×2 for 30 s": a wave of false apologies, and not one voucher.
+
+More: `python3 drills.py churn-down 40` (the message still goes, "risk unknown", no voucher),
+`python3 apology/abtest.py` (the held-out comparison on a generator with a planted effect, x1 and x10),
+the new-model check (below). Every drill and its numbers: `docs/OPERATIONS.md`.
+
+The new churn model, checked in the shadow before it answers (about 15 s):
+
+```bash
+docker compose exec churn python retrain.py                                   # the challenger, churn-xgb 1.1
+docker compose exec churn python voucher_shadow.py /app/models/challenger.json  # PSI + vouchers it would change
+```
 
 ## What doesn't work yet
 
-- ........
+- **The effect on customers cannot be seen here**: the simulated city has no customers who leave, so the
+  30-day comparison (held out vs treated) runs on a generator instead (`apology/abtest.py`).
+- **"Push" is pretend**: notify writes the message into the phone's open stream (the Phone panel); for a
+  closed app it stores it and says `channel: push` (Apple and Google are not part of the lab).
+- **notify keeps its messages and its idempotency keys in memory**: a notify RESTART forgets them, so a message
+  re-sent right after a notify restart could arrive twice (stopping and starting it, as in the drill, is fine).
+- **The Orders panel of the Control Room says "not built yet"**: this product has no checkout (shop, orders and
+  the dispatch workers of lab 7 were left out); the city's own orders are what we watch.
+- **No voucher for the first ~10 real minutes**: a voucher needs a delivery 15+ minutes late, at the dinner peak.
+- **Ports 8000 and 8007 must be free**; otherwise `HUB_PORT=8100 APOLOGY_PORT=8107 docker compose up -d --build --wait`.
+- **The new model is not in git**: run `retrain.py` (above) before `voucher_shadow.py`.
 
 ## Stop it
 
 ```bash
-docker compose down        # docker compose down -v also deletes the volumes
+docker compose down        # docker compose down -v also deletes the volumes (database, queues): a fresh start
 ```

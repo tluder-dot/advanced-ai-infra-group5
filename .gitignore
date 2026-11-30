@@ -10,3 +10,19 @@ __pycache__/
 # Local secrets and models (never commit)
 .env
 *.gguf
+
+# Course material kept next to the project, never committed (slides, labs, screenshots)
+/lab1-2/
+/lab2/
+/lab3/
+/lab4/
+/lab5/
+/lab6/
+/lab7/
+/*.pdf
+/Bildschirmfoto*.png
+
+# Made while packaged_app runs, never committed
+packaged_app/logs/
+packaged_app/bucket/
+packaged_app/churn/models/

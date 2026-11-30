@@ -1,6 +1,6 @@
 # Architecture (on localhost)
 
-Owner: Jane Galthie   Group: Group 5   Modules picked: ........ (2 or 3)
+Owner: Till Lüder   Group: Group 5   Modules picked: ........ (2 or 3)
 
 ## The product in two sentences
 

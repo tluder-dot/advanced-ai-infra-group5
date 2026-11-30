@@ -1,6 +1,6 @@
 # Cloud plan
 
-Owner: Jane Galthie   Cloud provider: ........ (the course uses Google Cloud; another one is fine)
+Owner: Till Lüder   Cloud provider: ........ (the course uses Google Cloud; another one is fine)
 
 You don't deploy anything: this is the plan you would follow. The S7 curveball is its heart: "Your CTO wants
 Popote in the cloud next month with 300 EUR a month. What runs where, what stays off, what is public and what is

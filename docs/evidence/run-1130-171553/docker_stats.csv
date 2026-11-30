@@ -1,0 +1,12 @@
+popote-apology-apology-1,44.07MiB / 3.825GiB,0.71%
+popote-apology-apology-relay-1,33.31MiB / 3.825GiB,2.24%
+popote-apology-apology-watch-1,35.25MiB / 3.825GiB,3.89%
+popote-apology-apology-worker-1,33.63MiB / 3.825GiB,1.13%
+popote-apology-apology-worker-2,32.72MiB / 3.825GiB,0.33%
+popote-apology-churn-1,81.71MiB / 3.825GiB,0.51%
+popote-apology-db-1,250.6MiB / 3.825GiB,1.08%
+popote-apology-hub-1,52.7MiB / 3.825GiB,4.62%
+popote-apology-notify-1,40.28MiB / 3.825GiB,0.95%
+popote-apology-queue-1,10.64MiB / 3.825GiB,1.85%
+popote-apology-redis-1,10.75MiB / 3.825GiB,0.87%
+popote-apology-route-1,50.04MiB / 3.825GiB,5.67%

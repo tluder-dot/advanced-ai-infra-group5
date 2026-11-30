@@ -1,0 +1,75 @@
+{
+  "about": "The services of the course, in order. The hub reads each one's URL from its variable (CHURN_URL...). Not set = 'not built yet', except a provided service (nothing to build): not set = not part of this lab, left out. See CONTRACTS.md, section 9.",
+  "sessions": {
+    "1": "Fri 6 Nov",
+    "2": "Tue 17 Nov",
+    "3": "Wed 18 Nov",
+    "4": "Thu 19 Nov",
+    "5": "Fri 20 Nov",
+    "6": "Mon 23 Nov",
+    "7": "Wed 25 Nov",
+    "8": "Thu 26 Nov"
+  },
+  "services": [
+    {
+      "name": "legacy",
+      "env": "LEGACY_URL",
+      "session": 1,
+      "panel": "system",
+      "provided": true,
+      "role": "the old order system (provided, slow on purpose)"
+    },
+    {
+      "name": "shop",
+      "env": "SHOP_URL",
+      "session": 2,
+      "panel": "system",
+      "provided": true,
+      "role": "the checkout: writes each order in the database, then sends order.placed (provided)"
+    },
+    {
+      "name": "churn",
+      "env": "CHURN_URL",
+      "session": 1,
+      "panel": "customers",
+      "role": "each customer's churn risk and segment, profile store"
+    },
+    {
+      "name": "route",
+      "env": "ROUTE_URL",
+      "session": 3,
+      "panel": "map",
+      "role": "shortest path on the city graph, ETA"
+    },
+    {
+      "name": "notify",
+      "env": "NOTIFY_URL",
+      "session": 3,
+      "panel": "phone",
+      "role": "push notifications to the customer's phone"
+    },
+    {
+      "name": "orders",
+      "env": "ORDERS_URL",
+      "session": 4,
+      "panel": "orders",
+      "role": "order events, queue, workers, dead letters"
+    },
+    {
+      "name": "talk",
+      "env": "TALK_URL",
+      "session": 5,
+      "panel": "chat",
+      "role": "the chatbot: a small LLM with tools (not part of this product)",
+      "provided": true
+    },
+    {
+      "name": "find",
+      "env": "FIND_URL",
+      "session": 6,
+      "panel": "search",
+      "role": "semantic product search (vectors) (not part of this product)",
+      "provided": true
+    }
+  ]
+}

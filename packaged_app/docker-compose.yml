@@ -1,0 +1,217 @@
+# Popote · the late-delivery apology (Group 5). One command:   docker compose up -d --build --wait
+# Then open http://localhost:8000 (the Control Room: the city, the Phone panel) and http://localhost:8007
+# (the apology dashboard). Stop: docker compose down   (down -v also deletes the database and the queues)
+#
+#   hub (8000, the city) <-- route (ETA) <-- apology-watch: "this order will be 5+ min late"
+#                                                   | one job per order (queue: a 2nd Redis)
+#                                                   v
+#   churn (risk, model version) <-- apology-worker x2: decide, write gesture + message in ONE transaction (db)
+#   redis (profiles), db                            | the outbox
+#                                                   v
+#   notify (stream or push) <------------- apology-relay: time to live, rate limit, retries, same key twice = once
+#   apology (8007): the dashboard, the drills, /metrics (a row in the Control Room's System panel)
+#
+# Built on lab 7 (Advanced Cloud AI Infrastructure). Kept: hub, route, notify, churn, redis, queue, db.
+# Left out: shop, orders and its workers (the city's orders need no checkout here), the chatbot, search, minio.
+# Ports open on this laptop only (127.0.0.1), and only the two pages a browser needs: everything else is
+# private, called by name on the compose network.
+name: popote-apology
+
+x-env: &paris
+  TZ: Europe/Paris
+
+x-health: &health
+  start_period: 60s
+  start_interval: 1s
+  interval: 30s
+
+x-apology-env: &apology-env
+  TZ: Europe/Paris
+  SERVICE_NAME: apology
+  DATABASE_URL: postgresql://popote:${DB_PASSWORD:-popote-local-only}@db:5432/popote
+  QUEUE_URL: redis://queue:6379/0
+  HUB_URL: http://hub:8000
+  ROUTE_URL: http://route:8002
+  CHURN_URL: http://churn:8001
+  NOTIFY_URL: http://notify:8003
+  SIM_SPEED: ${SIM_SPEED:-15}
+  LATE_TRIGGER_MIN: ${LATE_TRIGGER_MIN:-5}
+  VOUCHER_LATE_MIN: ${VOUCHER_LATE_MIN:-15}
+  VOUCHER_BUDGET_EUR_PER_DAY: ${VOUCHER_BUDGET_EUR_PER_DAY:-60}
+  ETA_PREDICTOR: ${ETA_PREDICTOR:-p50}
+
+services:
+  db:
+    # The truth (Postgres): the customers and their year of orders (seeded once, on an empty volume, from
+    # ./world/db), and the apology's tables (schema "apology": deliveries, gestures, outbox).
+    image: postgres:17.11
+    environment:
+      POSTGRES_DB: popote
+      POSTGRES_USER: popote
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-popote-local-only}
+    command: ["postgres", "-c", "shared_buffers=128MB"]
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      - ./world/db:/docker-entrypoint-initdb.d:ro
+      - ./world/data:/world/data:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "popote", "-d", "popote"]
+      start_period: 120s
+      start_interval: 1s
+      interval: 30s
+
+  redis:
+    # churn's profile store: 64 MB at most, allkeys-lru, append-only file.
+    image: redis:7.4.6-alpine
+    command: ["redis-server", "--appendonly", "yes", "--save", "",
+              "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      <<: *health
+
+  queue:
+    # The apology's jobs (and churn's order events): a SECOND Redis. noeviction: full = refuse, never drop.
+    image: redis:7.4.6-alpine
+    command: ["redis-server", "--appendonly", "yes", "--save", "",
+              "--maxmemory", "32mb", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - queue-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      <<: *health
+
+  churn:
+    # Churn risk, segment and the model that scored her (sessions 1, 6). No bucket in this product.
+    # The "new model" drill:  CHURN_MODEL_PATH=/app/models/challenger.json docker compose up -d churn
+    build: ./churn
+    environment:
+      <<: *paris
+      DATABASE_URL: postgresql://popote:${DB_PASSWORD:-popote-local-only}@db:5432/popote
+      REDIS_URL: redis://redis:6379/0
+      QUEUE_URL: redis://queue:6379/0
+      LOG_FILE: /logs/churn.jsonl
+      MODEL_PATH: ${CHURN_MODEL_PATH:-}
+      SHADOW_MODEL: ${SHADOW_MODEL:-}
+    volumes:
+      - ./world:/world:ro
+      - ./churn:/app
+      - ./logs:/logs
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      queue:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      <<: *health
+
+  route:
+    # Shortest path and the ETA of a live order (session 3): map x 1.74, the p90 of past rides.
+    build: ./route
+    environment:
+      <<: *paris
+      HUB_URL: http://hub:8000
+    volumes:
+      - ./world:/world:ro
+      - ./route:/app
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8002/health')"]
+      <<: *health
+
+  notify:
+    # Messages to the customer's phone (session 3), with an idempotency key (the same key twice = once).
+    build: ./notify
+    environment:
+      <<: *paris
+      HUB_URL: http://hub:8000
+      ROUTE_URL: http://route:8002
+    volumes:
+      - ./notify:/app
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8003/health')"]
+      <<: *health
+
+  apology:
+    # The API and the dashboard (http://localhost:8007), the drills, /metrics for the Control Room.
+    build: ./apology
+    image: popote-apology:local
+    environment: *apology-env
+    volumes:
+      - ./apology:/app
+    ports:
+      - "127.0.0.1:${APOLOGY_PORT:-8007}:8007"
+    depends_on:
+      db:
+        condition: service_healthy
+      queue:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8007/health')"]
+      <<: *health
+
+  apology-watch:
+    # The late watcher: every 2 s, every live order, route's ETA vs the 30-min promise.
+    build: ./apology
+    image: popote-apology:local
+    command: ["python", "watch.py"]
+    environment: *apology-env
+    volumes:
+      - ./apology:/app
+    restart: unless-stopped
+    depends_on:
+      apology:
+        condition: service_healthy
+      route:
+        condition: service_healthy
+
+  apology-worker:
+    # The gesture workers: decide, then gesture + message in ONE transaction. Two copies.
+    build: ./apology
+    image: popote-apology:local
+    command: ["python", "worker.py"]
+    environment: *apology-env
+    volumes:
+      - ./apology:/app
+    deploy:
+      replicas: ${APOLOGY_WORKERS:-2}
+    restart: unless-stopped
+    depends_on:
+      apology:
+        condition: service_healthy
+
+  apology-relay:
+    # The outbox relay: time to live, rate limit, retries; sends to notify with the idempotency key.
+    build: ./apology
+    image: popote-apology:local
+    command: ["python", "relay.py"]
+    environment: *apology-env
+    volumes:
+      - ./apology:/app
+    restart: unless-stopped
+    depends_on:
+      apology:
+        condition: service_healthy
+
+  hub:
+    # The Control Room (http://localhost:8000) and the simulated city: orders, couriers, phones.
+    build: ./hub
+    environment:
+      <<: *paris
+      LAB: "7"
+      CHURN_URL: http://churn:8001
+      ROUTE_URL: http://route:8002
+      NOTIFY_URL: http://notify:8003
+      HUB_EXTRA_SERVICES: apology=http://apology:8007
+    volumes:
+      - ./world:/world:ro
+    ports:
+      - "127.0.0.1:${HUB_PORT:-8000}:8000"
+
+volumes:
+  redis-data:
+  queue-data:
+  db_data:

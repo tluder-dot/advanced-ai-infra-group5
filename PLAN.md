@@ -50,15 +50,16 @@ orders) by `python3 docs/measure_late_orders.py`, unless marked *assumed*.
 
 ## Who owns what
 
-| Member | Part owned |
-| --- | --- |
-| Till Lüder | `packaged_app/` |
-| Jane Galthie | `docs/BUSINESS.md` |
-| Jane Galthie | `docs/ARCHITECTURE.md` and `docs/CLOUD.md` |
-| Benjamin Rasson | `docs/OPERATIONS.md` |
+| Member | Part owned | At the oral (about 5 minutes each) |
+| --- | --- | --- |
+| Jane Galthie | `docs/BUSINESS.md` | 1 · Business |
+| Till Lüder | `packaged_app/`, `docs/ARCHITECTURE.md` and `docs/CLOUD.md` | 2 · Architecture (with the demo) and 4 · To the cloud |
+| Benjamin Rasson | `docs/OPERATIONS.md` | 3 · Operations |
 
-We are three, so the business part merges into the architecture part (kickoff, slide 22). `docs/DECISIONS.md`
-is shared. Everyone works on every part; the owner answers for it at the oral.
+We are three. Rather than merging the business part into the architecture part (kickoff, slide 22), we split the
+talk evenly: each of us presents about 5 of the 15 minutes and owns what they present. `docs/DECISIONS.md` is
+shared: each of us writes the decisions of their part. Everyone works on every part; the owner answers for it
+at the oral.
 
 ---
 

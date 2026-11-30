@@ -19,7 +19,7 @@ your-repo/
 | --- | --- |
 | `packaged_app/` (the product and its README) | Till Lüder |
 | `docs/BUSINESS.md` | Jane Galthie |
-| `docs/ARCHITECTURE.md` and `docs/CLOUD.md` | Jane Galthie |
+| `docs/ARCHITECTURE.md` and `docs/CLOUD.md` | Till Lüder |
 | `docs/OPERATIONS.md` | Benjamin Rasson |
 
 `docs/DECISIONS.md` is shared: each member writes the decisions of their part. Each member owns one part and

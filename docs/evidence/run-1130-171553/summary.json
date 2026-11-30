@@ -1,0 +1,194 @@
+{
+ "run_id": "1130-171553",
+ "clock": "22:07",
+ "day": "Fri 06 Nov",
+ "day_index": 0,
+ "watch": {
+  "clock": "22:07",
+  "day": "Fri 06 Nov",
+  "run_id": "1130-171553",
+  "orders_live": "25",
+  "eta_failed": "0",
+  "loop_ms": "123",
+  "eta_inflate": "1.0",
+  "predictor": "p50",
+  "t": "1796056220.3687541"
+ },
+ "processes": [
+  {
+   "name": "relay",
+   "ok": true,
+   "age_s": 0.1,
+   "detail": "outbox empty"
+  },
+  {
+   "name": "watch",
+   "ok": true,
+   "age_s": 0.4,
+   "detail": "22:07 25 live orders"
+  },
+  {
+   "name": "worker-8cb3d9",
+   "ok": true,
+   "age_s": 0.3,
+   "detail": "waiting for jobs"
+  },
+  {
+   "name": "worker-95d284",
+   "ok": true,
+   "age_s": 0.8,
+   "detail": "waiting for jobs"
+  }
+ ],
+ "knobs": {
+  "SIM_SPEED": 15.0,
+  "PROMISED_MIN": 30.0,
+  "LATE_TRIGGER_MIN": 5.0,
+  "VOUCHER_LATE_MIN": 15.0,
+  "VOUCHER_EUR": 5.0,
+  "VOUCHER_MIN_RISK": 0.3,
+  "VOUCHER_MIN_SPEND_90D": 60.0,
+  "VOUCHER_BUDGET_EUR_PER_DAY": 60.0,
+  "VOUCHER_COOLDOWN_DAYS": 30,
+  "HELD_OUT_PCT": 20,
+  "CHURN_TIMEOUT_S": 1.0,
+  "ROUTE_TIMEOUT_S": 1.5,
+  "NOTIFY_TIMEOUT_S": 2.0,
+  "WATCH_S": 2.0,
+  "MAX_SENDS_PER_S": 20.0,
+  "LEASE_S": 10.0,
+  "MAX_TRIES": 8,
+  "VOUCHER_SEND_TTL_S": 86400.0
+ },
+ "drill": {
+  "eta_inflate": null,
+  "eta_inflate_ttl_s": -2,
+  "crash": {
+   "worker_after_commit": "0",
+   "relay_after_send": "0"
+  }
+ },
+ "queue": {
+  "waiting": 0,
+  "processing": 0,
+  "retry": 0,
+  "dead": 0
+ },
+ "counters": {
+  "emitted_in_flight": "113",
+  "decided_in_flight": "113",
+  "sent_message": "90",
+  "emitted_delivered": "102",
+  "decided_delivered": "101",
+  "sent_voucher": "10",
+  "send_failed": "26",
+  "risk_unknown": "9",
+  "duplicates_injected": "1",
+  "duplicates_blocked": "2",
+  "crashed_worker_after_commit": "1",
+  "reaped": "1",
+  "crashed_relay_after_send": "1",
+  "sent_duplicate_refused": "1"
+ },
+ "gestures": [
+  {
+   "stage": "delivered",
+   "grp": "held_out",
+   "action": "nothing",
+   "n": 18,
+   "eur": 0.0,
+   "risk_unknown": 0
+  },
+  {
+   "stage": "delivered",
+   "grp": "treated",
+   "action": "nothing",
+   "n": 74,
+   "eur": 0.0,
+   "risk_unknown": 4
+  },
+  {
+   "stage": "delivered",
+   "grp": "treated",
+   "action": "voucher",
+   "n": 10,
+   "eur": 50.0,
+   "risk_unknown": 0
+  },
+  {
+   "stage": "in_flight",
+   "grp": "held_out",
+   "action": "nothing",
+   "n": 22,
+   "eur": 0.0,
+   "risk_unknown": 0
+  },
+  {
+   "stage": "in_flight",
+   "grp": "treated",
+   "action": "message",
+   "n": 91,
+   "eur": 0.0,
+   "risk_unknown": 5
+  }
+ ],
+ "outbox": [
+  {
+   "kind": "voucher",
+   "sent": 10,
+   "dropped": 0,
+   "pending": 0,
+   "refused_by_notify": 0,
+   "by_stream": 0,
+   "oldest_pending_s": 0
+  },
+  {
+   "kind": "message",
+   "sent": 91,
+   "dropped": 0,
+   "pending": 0,
+   "refused_by_notify": 1,
+   "by_stream": 0,
+   "oldest_pending_s": 0
+  }
+ ],
+ "sli": {
+  "n": 91,
+  "p50_s": 0.180805,
+  "p95_s": 9.761633499999995,
+  "within_slo": 0.9340659340659341,
+  "slo_s": 8.0,
+  "slo_popote_min": 2
+ },
+ "lead_s": 111.925919,
+ "quality": {
+  "delivered": 244,
+  "late_share": 0.3360655737704918,
+  "late_trigger": 70,
+  "late_voucher": 51,
+  "called": 102,
+  "called_late": 82,
+  "called_on_time": 20,
+  "called_late_trigger": 70,
+  "called_in_drill": 20
+ },
+ "vouchers_today": {
+  "eur": 50.0,
+  "n": 10,
+  "budget_eur": 60.0
+ },
+ "models": [
+  {
+   "model": "churn-xgb 1.0",
+   "asked": 40,
+   "vouchers": 10,
+   "mean_risk": 0.3024499983526766
+  },
+  {
+   "model": "(not asked / unknown)",
+   "asked": 44,
+   "vouchers": 0,
+   "mean_risk": null
+  }
+ ]
+}
