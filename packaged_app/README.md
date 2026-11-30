@@ -14,10 +14,11 @@ cd packaged_app
 docker compose up -d --build --wait
 ```
 
-Nothing to download by hand, no model file. It takes about 2 minutes the first time on a laptop that already
-has the base images (measured on a MacBook, 8 GB, Docker Desktop, 30 Nov 2026: 113 s with nothing built yet),
-plus the first download of about 700 MB of images on a laptop that has none (Python, Postgres, Redis).
-12 boxes, about 680 MB of memory once running.
+Nothing to download by hand, no model file. It takes about a minute and a half the first time (measured on a
+fresh clone, 30 Nov 2026, MacBook with 8 GB and Docker Desktop: 83 s to build every image with no cache, then
+8 s until every box is healthy), plus, on a laptop that has never pulled them, the download of the base images
+(Python, Postgres, Redis: about 700 MB). 12 boxes, about 680 MB of memory once running.
+`docker compose down -v` leaves no container, volume or network behind (checked on the same fresh clone).
 
 ## Open
 
