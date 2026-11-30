@@ -73,3 +73,10 @@ voucher-eligible customers (risk >= 0.3, 90-day spend >= 60 EUR): 338 -> 414 (+2
 THE BAR (set before): move <= 20% and PSI < 0.25: FAIL: it does not go live without a person signing
 ```
 (10.9 s for the whole check.)
+
+## 8. Rolling churn to the new model and back (the rollback of drill 7)
+
+```
+$ CHURN_MODEL_PATH=/app/models/challenger.json docker compose up -d --wait churn   # 3 s, serving churn-xgb 1.1
+$ docker compose up -d --wait churn                                                # 4 s, serving churn-xgb 1.0 again
+```

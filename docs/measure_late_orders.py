@@ -1,7 +1,7 @@
 """The pain numbers of PLAN.md and BUSINESS.md, measured on the course's synthetic customers.
 
 Run from the repository root (needs only Python 3):
-    python3 docs/measure_late_orders.py                      # reads world/data/customers.json
+    python3 docs/measure_late_orders.py                      # reads packaged_app/world/data/customers.json
     python3 docs/measure_late_orders.py path/to/customers.json
 
 An order is "late" when it was delivered more than 5 minutes after the 30-minute promise.
@@ -13,7 +13,7 @@ import datetime as dt
 import json
 import sys
 
-PATH = sys.argv[1] if len(sys.argv) > 1 else "world/data/customers.json"
+PATH = sys.argv[1] if len(sys.argv) > 1 else "packaged_app/world/data/customers.json"
 VOUCHER_EUR = 8          # the coupon of the kickoff example (slide 6): an assumption, not a measure
 CUSTOMER_EUR = 100       # future margin of one customer, kickoff example (slide 6): an assumption
 
@@ -75,4 +75,6 @@ print(f"Extra customers lost a month because of late orders: {extra:.1f} "
 print(f"  per 1,000 orders: {1000 * extra / (len(recent) / 3):.1f}")
 print(f"  at {CUSTOMER_EUR} EUR each (assumed): {extra * CUSTOMER_EUR:,.0f} EUR a month")
 print(f"A {VOUCHER_EUR} EUR voucher on every late order, all used: {late_month * VOUCHER_EUR:,.0f} EUR a month")
+print("Late orders a month (last 3 months), by line: " + ", ".join(
+    f"more than {t} min: {sum(o['late'] > t for o in recent) / 3:.0f}" for t in (5, 10, 15)))
 print(f"Average basket: {sum(o['eur'] for o in orders) / len(orders):.1f} EUR")

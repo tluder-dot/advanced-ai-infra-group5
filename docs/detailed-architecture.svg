@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1000" viewBox="0 0 1500 1000" font-family="Helvetica, Arial, sans-serif">
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#14182b"/></marker></defs>
+<rect width="1500" height="1000" fill="#ffffff"/>
+<rect x="15" y="135" width="1135" height="845" rx="14" fill="none" stroke="#6b7280" stroke-width="1.5" stroke-dasharray="7 5"/>
+<text x="29" y="968" font-size="13" font-weight="bold" fill="#6b7280">PRIVATE: the compose network, every box called by name</text>
+<rect x="400" y="148" width="1080" height="132" rx="14" fill="none" stroke="#c2410c" stroke-width="1.5" stroke-dasharray="7 5"/>
+<text x="690" y="168" font-size="13" font-weight="bold" fill="#c2410c">PUBLIC on this laptop (127.0.0.1): only 8000 and 8007</text>
+<polyline points="1330,90 1330,170" fill="none" stroke="#14182b" stroke-width="1.6" marker-end="url(#arr)"/>
+<rect x="1297" y="120" width="67" height="18" rx="4" fill="#ffffff" opacity="0.92"/>
+<text x="1330" y="134" font-size="11.5" text-anchor="middle" fill="#2f6fde">GET :8007</text>
+<polyline points="1200,60 545,60 545,170" fill="none" stroke="#14182b" stroke-width="1.6" marker-end="url(#arr)"/>
+<rect x="839" y="50" width="67" height="18" rx="4" fill="#ffffff" opacity="0.92"/>
+<text x="872" y="64" font-size="11.5" text-anchor="middle" fill="#2f6fde">GET :8000</text>
+<polyline points="670,216 1200,216" fill="none" stroke="#14182b" stroke-width="1.6" marker-end="url(#arr)"/>
+<rect x="848" y="206" width="174" height="18" rx="4" fill="#ffffff" opacity="0.92"/>
+<text x="935" y="220" font-size="11.5" text-anchor="middle" fill="#2f6fde">/metrics, pulled every 2 s</text>
+<polyline points="545,262 545,340" fill="none" stroke="#14182b" stroke-width="1.6" marker-end="url(#arr)"/>
+<rect x="490" y="291" width="111" height="18" rx="4" fill="#ffffff" opacity="0.92"/>
+<text x="545" y="305" font-size="11.5" text-anchor="middle" fill="#2f6fde">pulled every 2 s</text>
+<polyline points="260,382 420,382" fill="none" stroke="#14182b" stroke-width="1.6" marker-end="url(#arr)"/>
+<rect x="294" y="372" width="92" height="18" rx="4" fill="#ffffff" opacity="0.92"/>
+<text x="340" y="386" font-size="11.5" text-anchor="middle" fill="#2f6fde">pulled, 1.5 s</text>
+<polyline points="545,436 545,520" fill="none" stroke="#14182b" stroke-width="1.6" marker-end="url(#arr)"/>
+<rect x="477" y="468" width="136" height="18" rx="4" fill="#ffffff" opacity="0.92"/>
+<text x="545" y="482" font-size="11.5" text-anchor="middle" fill="#2f6fde">pushed once (atomic)</text>
+<polyline points="545,616 545,700" fill="none" stroke="#14182b" stroke-width="1.6" marker-end="url(#arr)"/>
+<rect x="483" y="648" width="123" height="18" rx="4" fill="#ffffff" opacity="0.92"/>
+<text x="545" y="662" font-size="11.5" text-anchor="middle" fill="#2f6fde">pulled, lease 10 s</text>
+<polyline points="260,742 420,742" fill="none" stroke="#14182b" stroke-width="1.6" marker-end="url(#arr)"/>
+<rect x="281" y="732" width="117" height="18" rx="4" fill="#ffffff" opacity="0.92"/>
+<text x="340" y="746" font-size="11.5" text-anchor="middle" fill="#2f6fde">1 s, else unknown</text>
+<polyline points="145,860 145,784" fill="none" stroke="#14182b" stroke-width="1.6" marker-end="url(#arr)"/>
+<rect x="124" y="812" width="42" height="18" rx="4" fill="#ffffff" opacity="0.92"/>
+<text x="145" y="826" font-size="11.5" text-anchor="middle" fill="#2f6fde">cache</text>
+<polyline points="670,748 830,748" fill="none" stroke="#14182b" stroke-width="1.6" marker-end="url(#arr)"/>
+<rect x="688" y="738" width="123" height="18" rx="4" fill="#ffffff" opacity="0.92"/>
+<text x="750" y="752" font-size="11.5" text-anchor="middle" fill="#2f6fde">1 transaction, key</text>
+<polyline points="970,690 970,616" fill="none" stroke="#14182b" stroke-width="1.6" marker-end="url(#arr)"/>
+<rect x="921" y="643" width="98" height="18" rx="4" fill="#ffffff" opacity="0.92"/>
+<text x="970" y="657" font-size="11.5" text-anchor="middle" fill="#2f6fde">pulled, 0.25 s</text>
+<polyline points="970,520 970,436" fill="none" stroke="#14182b" stroke-width="1.6" marker-end="url(#arr)"/>
+<rect x="877" y="468" width="186" height="18" rx="4" fill="#ffffff" opacity="0.92"/>
+<text x="970" y="482" font-size="11.5" text-anchor="middle" fill="#2f6fde">pushed, key, retry until TTL</text>
+<polyline points="1110,388 1200,388" fill="none" stroke="#14182b" stroke-width="1.6" marker-end="url(#arr)"/>
+<rect x="1131" y="378" width="48" height="18" rx="4" fill="#ffffff" opacity="0.92"/>
+<text x="1155" y="392" font-size="11.5" text-anchor="middle" fill="#2f6fde">pushed</text>
+<rect x="1200" y="30" width="260" height="60" rx="9" fill="#ffffff" stroke="#14182b" stroke-width="1.6" stroke-dasharray="7 5"/>
+<text x="1212" y="60" font-size="15" font-weight="bold" fill="#14182b">a browser (staff)</text>
+<text x="1212" y="80" font-size="12.5" fill="#6b7280">127.0.0.1 only</text>
+<rect x="420" y="170" width="250" height="92" rx="9" fill="#ffffff" stroke="#14182b" stroke-width="1.6"/>
+<rect x="420" y="170" width="250" height="7" rx="3" fill="#14182b"/>
+<text x="432" y="200" font-size="15" font-weight="bold" fill="#14182b">hub: the city  :8000</text>
+<text x="432" y="220" font-size="12.5" fill="#6b7280">snapshot, events, order state</text>
+<text x="658" y="252" font-size="11" font-weight="bold" text-anchor="end" fill="#c2410c">PUBLIC</text>
+<rect x="1200" y="170" width="260" height="92" rx="9" fill="#e8f0ff" stroke="#14182b" stroke-width="1.6"/>
+<rect x="1200" y="170" width="260" height="7" rx="3" fill="#2f6fde"/>
+<text x="1212" y="200" font-size="15" font-weight="bold" fill="#14182b">apology API  :8007</text>
+<text x="1212" y="220" font-size="12.5" fill="#6b7280">dashboard, /metrics, drills</text>
+<text x="1212" y="238" font-size="12" font-style="italic" fill="#6b7280">reads db and queue</text>
+<text x="1448" y="252" font-size="11" font-weight="bold" text-anchor="end" fill="#c2410c">PUBLIC</text>
+<rect x="30" y="340" width="230" height="84" rx="9" fill="#ffffff" stroke="#14182b" stroke-width="1.6"/>
+<rect x="30" y="340" width="230" height="7" rx="3" fill="#14182b"/>
+<text x="42" y="370" font-size="15" font-weight="bold" fill="#14182b">route</text>
+<text x="42" y="390" font-size="12.5" fill="#6b7280">GET /eta, map x 1.74 (p90)</text>
+<rect x="420" y="340" width="250" height="96" rx="9" fill="#e8f0ff" stroke="#14182b" stroke-width="1.6"/>
+<rect x="420" y="340" width="250" height="7" rx="3" fill="#2f6fde"/>
+<text x="432" y="370" font-size="15" font-weight="bold" fill="#14182b">apology-watch</text>
+<text x="432" y="390" font-size="12.5" fill="#6b7280">every 2 s, median ride &gt;= 5 min</text>
+<text x="432" y="408" font-size="12" font-style="italic" fill="#6b7280">memory: worst prediction</text>
+<rect x="830" y="340" width="280" height="96" rx="9" fill="#ffffff" stroke="#14182b" stroke-width="1.6"/>
+<rect x="830" y="340" width="280" height="7" rx="3" fill="#14182b"/>
+<text x="842" y="370" font-size="15" font-weight="bold" fill="#14182b">notify</text>
+<text x="842" y="390" font-size="12.5" fill="#6b7280">the same key = sent once</text>
+<text x="842" y="408" font-size="12" font-style="italic" fill="#6b7280">memory: messages, keys</text>
+<rect x="1200" y="352" width="260" height="72" rx="9" fill="#ffffff" stroke="#14182b" stroke-width="1.6" stroke-dasharray="7 5"/>
+<text x="1212" y="382" font-size="15" font-weight="bold" fill="#14182b">her phone</text>
+<text x="1212" y="402" font-size="12.5" fill="#6b7280">stream (app open) or push</text>
+<rect x="420" y="520" width="250" height="96" rx="9" fill="#f3f4f8" stroke="#14182b" stroke-width="1.6"/>
+<rect x="612" y="530" width="9" height="16" rx="2" fill="#ffffff" stroke="#14182b" stroke-width="1.2"/>
+<rect x="624" y="530" width="9" height="16" rx="2" fill="#ffffff" stroke="#14182b" stroke-width="1.2"/>
+<rect x="636" y="530" width="9" height="16" rx="2" fill="#ffffff" stroke="#14182b" stroke-width="1.2"/>
+<rect x="648" y="530" width="9" height="16" rx="2" fill="#14182b" stroke="#14182b" stroke-width="1.2"/>
+<text x="432" y="550" font-size="15" font-weight="bold" fill="#14182b">queue (Redis #2)</text>
+<text x="432" y="570" font-size="12.5" fill="#6b7280">jobs, lease 10 s, retry, dead</text>
+<text x="432" y="588" font-size="12" font-style="italic" fill="#6b7280">marks 3 days, AOF, noeviction</text>
+<rect x="830" y="520" width="280" height="96" rx="9" fill="#e8f0ff" stroke="#14182b" stroke-width="1.6"/>
+<rect x="830" y="520" width="280" height="7" rx="3" fill="#2f6fde"/>
+<text x="842" y="550" font-size="15" font-weight="bold" fill="#14182b">apology-relay</text>
+<text x="842" y="570" font-size="12.5" fill="#6b7280">time to live, 20 msg/s, retries</text>
+<text x="842" y="588" font-size="12" font-style="italic" fill="#6b7280">row lock (SKIP LOCKED)</text>
+<rect x="30" y="700" width="230" height="84" rx="9" fill="#ffffff" stroke="#14182b" stroke-width="1.6"/>
+<rect x="30" y="700" width="230" height="7" rx="3" fill="#14182b"/>
+<text x="42" y="730" font-size="15" font-weight="bold" fill="#14182b">churn</text>
+<text x="42" y="750" font-size="12.5" fill="#6b7280">risk + model version</text>
+<rect x="420" y="700" width="250" height="96" rx="9" fill="#e8f0ff" stroke="#14182b" stroke-width="1.6"/>
+<rect x="420" y="700" width="250" height="7" rx="3" fill="#2f6fde"/>
+<text x="432" y="730" font-size="15" font-weight="bold" fill="#14182b">apology-worker x2</text>
+<text x="432" y="750" font-size="12.5" fill="#6b7280">sha256: held out? decide</text>
+<text x="432" y="768" font-size="12" font-style="italic" fill="#6b7280">no state in memory</text>
+<path d="M830,700 L830,800 A140.0,10 0 0 0 1110,800 L1110,700" fill="#f3f4f8" stroke="#14182b" stroke-width="1.6"/>
+<ellipse cx="970.0" cy="700" rx="140.0" ry="10" fill="#f3f4f8" stroke="#14182b" stroke-width="1.6"/>
+<text x="842" y="728" font-size="15" font-weight="bold" fill="#14182b">db (Postgres)</text>
+<text x="842" y="748" font-size="12.5" fill="#6b7280">history, apology.gestures,</text>
+<text x="842" y="766" font-size="12" font-style="italic" fill="#6b7280">outbox, deliveries</text>
+<path d="M30,870 L30,934 A115.0,10 0 0 0 260,934 L260,870" fill="#f3f4f8" stroke="#14182b" stroke-width="1.6"/>
+<ellipse cx="145.0" cy="870" rx="115.0" ry="10" fill="#f3f4f8" stroke="#14182b" stroke-width="1.6"/>
+<text x="42" y="898" font-size="15" font-weight="bold" fill="#14182b">redis</text>
+<text x="42" y="918" font-size="12.5" fill="#6b7280">profiles, 24 h TTL</text>
+<text x="1484" y="992" font-size="12" text-anchor="end" fill="#6b7280">Detailed architecture: the late-delivery apology · Group 5 · blue stripe = ours, black = from the course labs, dashed = outside Popote</text>
+</svg>
