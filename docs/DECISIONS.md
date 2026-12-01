@@ -101,7 +101,96 @@ One entry per decision, grouped by owner (the business, then the architecture, t
 order of the oral); each says its date. The numbers are the IDs the other documents point at.
 
 <!-- Jane Galthie's decisions: D1, D4, D5, D6 -->
-*D1, D4, D5, D6 (the business): in review by Jane Galthie, pull request `jane-business`.*
+### D1 · One definition of late: past the 30-minute promise; a message from 5 min, a voucher from 15 min, measured at the door (Jane Galthie)
+
+Date and session: 17 Nov (S3 plan), settled 30 Nov after the run.
+
+**The decision.** Late means delivered more than 30 minutes after the order (the promise every customer sees);
+the honest message goes when an order is predicted 5+ min late, a voucher is only considered once the order has
+REALLY arrived 15+ min late.
+
+**The options we dropped.** One threshold for both (5 min: a voucher on 214 orders a month, 855 EUR at 5 EUR to
+treat 171, the whole value of the target; 15 min: the 14.8% who leave after 5-15 min get nothing). A voucher on
+the prediction (the broken-ETA drill: 14 of 15 calls arrived on time: every one would have been paid). The 10-min
+line of our first plan (S3 log): it misses 6% of the orders that end 5+ min late (table above).
+
+**Our number.** Customers start to leave from 5 min late (14.8% vs 9.7% on time) and twice as many after 15
+(23.8%). Messages are 0 EUR each; the voucher line at 15 min puts at most 58 treated orders a month in front of
+the voucher rule (72 x 80%).
+
+**What breaks first.** Customers learn the rule ("15 min late = maybe 5 EUR") and complain to get it: watched as
+vouchers per customer and repeat voucher customers (OPERATIONS.md, what ages).
+
+**With ten times more customers.** Same lines; at x10 the held-out comparison can re-test them (an A/B on the
+voucher line itself, 15 vs 20 min) in about two months.
+
+---
+
+### D4 · A 5 EUR voucher, only for customers worth it, under a hard cap (Jane Galthie)
+
+Date and session: 19 Nov (S5 curveball), settled 30 Nov.
+
+**The decision.** Popote's own amount (5 EUR, never more), for an order 15+ min late at the door, if her churn
+risk is 0.30 or more AND she spent 60 EUR or more in 90 days; never twice in 30 days; and a hard daily budget that
+STOPS the spend.
+
+**The options we dropped.** A voucher for every late order (D1: 855 EUR a month, the whole value). A voucher sized
+by risk, 5 to 20 EUR (the S5 curveball: money set by a model; and harder to cap). No voucher at all (we lose the
+customers who need more than words; the held-out comparison will tell if the message alone is enough).
+
+**Our number.** In the run, 10 vouchers (50 EUR) for 44 treated orders 15+ min late (23%): 26 refused on low risk,
+4 on low spend, 4 on "risk unknown" (the churn drill). Expected at Popote's real volume: 23% of 58 = about 13 a
+month, 67 EUR, under a 150 EUR monthly cap (BUSINESS.md).
+
+**What breaks first.** A new churn model moves who passes the risk line (+22% eligible in the shadow test): the
+cap holds the bill, the shadow check stops the model (D7).
+
+**With ten times more customers.** The same rule; the cap scales with orders (about 0.06 EUR per order), and the
+risk line is re-tuned on the held-out results.
+
+---
+
+### D5 · The message is a template, not a language model (Jane Galthie)
+
+Date and session: 19 Nov (S5).
+
+**The decision.** One fixed, honest sentence filled with her first name and the predicted minutes; no money is
+ever promised in it (the voucher has its own message, after the delivery).
+
+**The options we dropped.** A hosted LLM writing each apology (about 0.0012 EUR a message, S5 slide 29: 0.26 EUR a
+month for 214 messages, cheap, but it can invent a refund, and her data leaves Popote). Our own model (about 570
+EUR a month for a GPU, S5: 0.14 EUR per message at our volume).
+
+**Our number.** 0 EUR per message; 0.18 s median from "late" to notify (Module 2): a model would add about 4 s
+(S5 slide 16).
+
+**What breaks first.** The wording ages: if complaints after a message do not fall, we test a second wording
+against the first (the held-out comparison, again).
+
+**With ten times more customers.** Still a template (one per language when Popote leaves Paris).
+
+---
+
+### D6 · One late order in five held out, by a hash of the order; the effect proved on a generator first (Jane Galthie)
+
+Date and session: 17 Nov (S3), sized 30 Nov after Thomas's feedback.
+
+**The decision.** 20% of late orders get nothing, chosen by sha256 of the order key (a retry or another worker never
+changes the group); the comparison mechanism is proved now on a seeded generator with a planted effect, and the
+real effect is read when enough held-out orders exist.
+
+**The options we dropped.** Half held out (1,255 per group: still 11.7 months at today's volume, and half of the
+late customers left without a word). No held-out group, "before and after" (the lateness itself changes month to
+month: nothing could be proved). random() at decision time (a retry could move an order from one group to the
+other).
+
+**Our number.** 833 held-out orders needed: 19.5 months at today's 43 a month, 1.9 at x10; the generator finds the
+planted effect in 83% of worlds at 2 months, 95% at 3, and stays at 1-4% false alarms with no effect.
+
+**What breaks first.** Patience: 19 months is longer than anyone will wait at today's volume. We read a faster
+signal on the way (complaints per 100 late orders, 22 today) and say plainly it is not the proof.
+
+**With ten times more customers.** The real comparison is read in about two months.
 <!-- end of Jane Galthie's decisions -->
 
 ---
