@@ -142,6 +142,103 @@ restart forgets them). Down: the relay retries; nothing is lost while within the
 (false-late calls per threshold), the drill switches, `/metrics` for the Control Room. Reads the db and the queue;
 writes only drill switches. Down: nobody sees the numbers; the product keeps working.
 
+## The contracts: each service's routes and JSON
+
+JSON over HTTP on the compose network, called by name (`http://churn:8001`...). The examples below are real answers,
+captured from the running product on 1 Dec 2026. Shared rules, as in S3: **add fields, never rename them**; 2xx done;
+404 = unknown order or customer, 422 = a bad request (retrying will not help); 502/503 or no answer = try again later
+or use the fallback. Every message and every job carries the order key `<run>:<order>` (for example
+`1201-180229:L-0020`): the idempotency key and the trace id.
+
+### apology (ours, :8007: the API and the dashboard)
+
+| Method and route | Body | Answer |
+| --- | --- | --- |
+| `GET /health` | - | `{"ok": true, "service": "apology", "version": "1.0", "where": "laptop", "trigger_min": 5.0, "voucher_min": 15.0}` |
+| `GET /metrics` | - | the course's metrics format (`service, uptime_s, requests, errors, p50_ms, p95_ms`) plus `deps`: one row per process (`watch`, `worker-…`, `relay`), the queue (`"0 waiting, 0 dead letters"`) and the outbox (`"oldest unsent message: 0 s"`) |
+| `GET /api/summary?run=<run>` | - | everything the dashboard shows for a run: `run_id, clock, day, processes[], queue {waiting, processing, retry, dead}, counters {}, gestures [{stage, grp, action, n, eur, risk_unknown}], outbox [{kind, sent, dropped, pending, refused_by_notify, by_stream, oldest_pending_s}], sli {n, p50_s, p95_s, within_slo, slo_s}, lead_s, quality {delivered, called, called_late, called_on_time…}, vouchers_today {eur, n, budget_eur}, models [{model, asked, vouchers, mean_risk}], recent [], events []` |
+| `GET /api/report?run=all` | - | false "late" calls: `{"orders": {orders, late, late5, late10, late15}, "thresholds": [{"predictor": "p50 (median ride)", "threshold_min": 5, "messages_per_100_orders": 35.1, "precision_late": 1.0, "false_late_share": 0.0, "recall_late5": 1.0, "called": 78, …}]}` |
+| `POST /admin/drill` | `{"eta_inflate": 2, "for_s": 30}` (0.1 to 10, 1 to 3,600 s); `{"eta_inflate": 1}` = off | `{"eta_inflate": 2.0, "for_s": 30, "detail": "every ETA x2 for 30 s (8 Popote min)"}`; 422 out of range |
+| `POST /admin/crash` | `{"where": "worker_after_commit" \| "relay_after_send", "times": 1}` | `{"armed": "worker_after_commit", "times": 1}`; 422 for any other place |
+| `POST /admin/duplicate` | - | `{"pushed_again": "<run>:<order>"}` (the last "turned late" job, pushed again); 404 if none yet |
+| `POST /admin/replay_dead` | - | `{"replayed": 3}` |
+
+### The job on the queue (watcher → workers): Redis list `apology:q:jobs`
+
+Pushed **once** per order and stage: the watcher marks `apology:seen:<stage>:<order_key>` (kept 3 days) and pushes
+the job in one atomic step. Workers take it with a 10 s lease.
+
+```json
+{"id": "in_flight:1130-173419:L-0139", "stage": "in_flight", "order_key": "1130-173419:L-0139", "tries": 0,
+ "run_id": "1130-173419", "order_id": "L-0139", "customer_id": "C-0948", "first_name": "Margaux",
+ "predicted_late_min": 5.7, "minutes_left": 13.9, "eta_inflate": 1.0, "state": "waiting",
+ "detected_ts": 1796056885.87, "clock": "20:18", "sim_day": 0}
+```
+(A real job of 30 Nov: order L-0139, still waiting for a courier at 20:18, predicted 5.7 min late.)
+The `delivered` job has the same identity fields, plus `"actual_late_min": 16, "took_min": 46,
+"predicted_late_min": 6.0`. A retried job gains `tries` and `last_error`, a reaped one `reaped`, a dead letter
+`why` and `dead_at`.
+
+### The outbox row (workers → relay): Postgres `apology.outbox`, written in the gesture's transaction
+
+| Column | Meaning |
+| --- | --- |
+| `key` (unique) | `<order_key>:<stage>`: the idempotency key notify sees |
+| `order_key, kind, customer_id, order_id, title, body` | what to send (`kind`: `message` or `voucher`) |
+| `detected_at, created_at` | when the watcher called it late (the SLI starts here), when the worker wrote it |
+| `not_after` | the time to live: her ETA at detection for a message, a day for a voucher |
+| `next_try_at, attempts, last_error` | the relay's retries (1, 2, 4… up to 30 s) |
+| `sent_at, notify_id, channel, duplicate` | sent: notify's id, `stream` or `push`, and whether notify refused it as a duplicate |
+| `dropped_at, drop_reason` | not sent, and why (the time to live, already delivered, an earlier run) |
+
+`apology.gestures` (primary key `order_key, stage`) holds the decision: `grp` (`held_out`/`treated`), `action`
+(`nothing`/`message`/`voucher`), `reason`, `churn_risk, segment, spend_90d, model_version, risk_unknown,
+voucher_eur, predicted_late_min, actual_late_min, detected_at, decided_at`. `apology.deliveries` holds each delivered
+order's real and predicted lateness (the false-late measurement).
+
+### notify (lab 7, plus our idempotency key)
+
+| Method and route | Body | Answer |
+| --- | --- | --- |
+| `POST /notify` | `{"customer_id": "C-0042", "order_id": "L-0001", "title": "…", "body": "…", "key": "<order_key>:<stage>"}` (`key` optional) | first time **202** `{"id": 9, "duplicate": false, "channel": "push", "queued_at": "18:02:29"}`; the same key again **200** `{"id": 9, "duplicate": true, "channel": "push", …}`, nothing sent. `channel` is `stream` when her app has an open line, else `push` |
+| `GET /notifications?customer_id=&since=&limit=` | - | polling: `{"notifications": [{"id", "at", "customer_id", "order_id", "title", "body"}]}` |
+| `GET /stream?customer_id=` | - | server-sent events: one `data: {note}` line per message, `: still here` every 15 s |
+
+Messages and keys live in notify's memory (the last 50,000 keys): a restart forgets them.
+
+### churn (lab 7, no bucket here)
+
+`GET /customers/{id}/risk` → 200 (abridged; we read `churn_risk`, `segment`, `model`, and `orders_90d x avg_basket_eur`
+as the 90-day spend):
+```json
+{"customer_id": "C-0042", "churn_risk": 0.928, "segment": "at_risk", "model": "churn-xgb 1.0", "profile_source": "db",
+ "action": "send a 20% coupon", "timings_ms": {"profile": 82.8, "model": 6.29, "total": 89.1},
+ "profile": {"first_name": "Ines", "orders_90d": 10, "avg_basket_eur": 24.64, "recency_days": 45, "complaints_90d": 1, "late_share_90d": 0.1}}
+```
+404 `{"detail": "no customer C-9999"}`; 502 if the database does not answer. Our worker waits 1 s at most; anything
+but a 200 is "risk unknown". `POST /admin/shadow {"model": "/app/models/challenger.json" | null}` puts a model in
+the shadow (`voucher_shadow.py`).
+
+### route (lab 7)
+
+`GET /eta/{order_id}` → 200 (we read `minutes_left`, the p90 ETA shown to customers, and `route_minutes`, x 1.31 for
+the median ride):
+```json
+{"order_id": "L-0020", "minutes_left": 10.7, "route_minutes": 6.15, "correction_min": 4.53, "path": [292, 312, 331],
+ "courier_id": "K-12", "state": "on_the_way", "customer_id": "C-0508", "hour": 18,
+ "timings_ms": {"world": 0.97, "route": 0.06, "rule": 0.0, "total": 1.04}, "promise": "map x 1.74 (p90 of past rides)"}
+```
+404 `{"detail": "no live order L-9999"}`; 502 if the hub does not answer.
+
+### hub, the city (lab 7): what the watcher and the relay read
+
+| Route | What we use |
+| --- | --- |
+| `GET /api/sim/snapshot` | `clock` ("18:31"), `day` ("Fri 06 Nov"), and each order's `id, customer_id, name, state` (`preparing`, `waiting`, `on_the_way`, `delivered`) and `placed` ("18:13") |
+| `GET /api/sim/events?since=<seq>&limit=500` | `{"events": [{"seq": 204, "at": "18:31", "order_id": "L-0019", "customer_id": "C-0019", "type": "delivered", "detail": "in 18 min"}]}`: the watcher reads the minutes of each `delivered` event ("in 42 min (12 min late)") |
+| `GET /api/sim/orders/{id}` | `state`, `placed_at` ("18:13"), `promised_by` ("18:43"), `sim_eta_min`; 404 once the order has left the city (20 Popote minutes after delivery): the relay treats it as delivered |
+| `GET /metrics` | `uptime_s`: smaller than last time = the hub restarted = a new run (new order keys) |
+
 ## The five readiness questions, per box (S7)
 
 | Box | Public or private? | Lost, doubled or late: what then? | How fresh, who refreshes it? |
